@@ -5,9 +5,16 @@
 # ═══════════════════════════════════════════════════════════════════
 set -euo pipefail
 
+# ── Clean up previous runs ─────────────────────────────────────────
+echo "Cleaning up previous generated files..."
+rm -rf certs/ssl/* certs/mds-keypair.pem certs/mds-public.pem
+rm -rf kafka/jaas/*
+rm -rf ldap/bootstrap.ldif
+echo "✓ Cleanup complete."
+
 # ── Directories ────────────────────────────────────────────────────
 mkdir -p certs/ssl
-mkdir -p kafka/jaas
+mkdir -p kafka/jaas # Recreate after cleanup
 mkdir -p ldap
 
 PASSWORD="password123"
@@ -32,6 +39,7 @@ echo "✓ CA generated"
 create_keystore() {
   local NAME=$1
   local CN=$2
+  local SAN_EXT="SAN=DNS:${CN},DNS:${NAME},DNS:localhost,IP:127.0.0.1"
 
   echo "────────────────────────────────────────"
   echo " Creating keystore for: ${NAME}"
@@ -47,6 +55,7 @@ create_keystore() {
     -storepass ${PASSWORD} \
     -keypass ${PASSWORD} \
     -dname "CN=${CN},OU=kafka,O=company,L=City,ST=State,C=US" \
+    -ext "${SAN_EXT}" \
     -noprompt
 
   # 2. Export CSR
@@ -55,6 +64,7 @@ create_keystore() {
     -certreq \
     -file certs/ssl/${NAME}.csr \
     -storepass ${PASSWORD} \
+    -ext "${SAN_EXT}" \
     -noprompt
 
   # 3. Sign with CA
@@ -64,6 +74,7 @@ create_keystore() {
     -in certs/ssl/${NAME}.csr \
     -out certs/ssl/${NAME}-signed.pem \
     -days ${VALIDITY} \
+    -copy_extensions copyall \
     -CAcreateserial \
     -passin pass:${PASSWORD}
 
@@ -115,10 +126,8 @@ create_keystore "control-center"  "control-center"
 echo "════════════════════════════════════════"
 echo " Step 4: Generate MDS RSA keypair"
 echo "════════════════════════════════════════"
-
-# MDS token signing keypair (RS256)
-openssl genrsa -out certs/mds-keypair.pem 2048
-openssl rsa -in certs/mds-keypair.pem -pubout -out certs/mds-public.pem
+openssl genrsa -out certs/mds-keypair.pem 2048 # MDS token signing keypair (RS256)
+openssl rsa -in certs/mds-keypair.pem -pubout -out certs/mds-public.pem # Extract public key
 
 echo "✓ MDS keypair generated"
 
@@ -143,9 +152,7 @@ KafkaServer {
     org.apache.kafka.common.security.plain.PlainLoginModule required
     username="admin"
     password="admin-secret"
-    user_admin="admin-secret"
-    user_kafka-admin="Admin@1234"
-    user_dev-alice="Dev@1234";
+    user_admin="admin-secret";
 };
 
 KafkaClient {
@@ -158,7 +165,21 @@ EOF
 echo "✓ JAAS config created"
 
 echo "════════════════════════════════════════"
-echo " Step 7: Create LDAP bootstrap"
+echo " Step 7: Create Client Admin Properties"
+echo "════════════════════════════════════════"
+
+cat > certs/ssl/client-admin.properties << EOF
+sasl.mechanism=PLAIN
+security.protocol=SASL_SSL
+ssl.truststore.location=/etc/kafka/secrets/kafka.truststore.jks
+ssl.truststore.password=${PASSWORD}
+ssl.endpoint.identification.algorithm=
+sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="kafka-admin" password="Admin@1234";
+EOF
+echo "✓ client-admin.properties created"
+
+echo "════════════════════════════════════════"
+echo " Step 8: Create LDAP bootstrap"
 echo "════════════════════════════════════════"
 
 cat > ldap/bootstrap.ldif << 'EOF'
@@ -190,6 +211,24 @@ sn: Alice
 mail: dev-alice@company.com
 userPassword: Dev@1234
 
+dn: cn=dev-bob,ou=users,dc=company,dc=com
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: dev-bob
+sn: Bob
+mail: dev-bob@company.com
+userPassword: DevBob@1234
+
+dn: cn=deepak,ou=users,dc=company,dc=com
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: deepak
+sn: Nishad
+mail: deepak@company.com
+userPassword: Deepak@123
+
 # ── Groups ────────────────────────────────────────────────────────
 dn: cn=kafka-admins,ou=groups,dc=company,dc=com
 objectClass: groupOfNames
@@ -200,6 +239,8 @@ dn: cn=kafka-developers,ou=groups,dc=company,dc=com
 objectClass: groupOfNames
 cn: kafka-developers
 member: cn=dev-alice,ou=users,dc=company,dc=com
+member: cn=dev-bob,ou=users,dc=company,dc=com
+member: cn=deepak,ou=users,dc=company,dc=com
 EOF
 
 echo "✓ LDAP bootstrap.ldif created"

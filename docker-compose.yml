@@ -279,7 +279,7 @@ services:
       # ── Listeners ────────────────────────────────────────────────
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'SSL:SSL,SASL_SSL:SASL_SSL,CONTROLLER:SSL'
       KAFKA_LISTENERS: 'SSL://broker1:9092,SASL_SSL://0.0.0.0:9093'
-      KAFKA_ADVERTISED_LISTENERS: 'SSL://broker1:9092,SASL_SSL://localhost:9093,'
+      KAFKA_ADVERTISED_LISTENERS: 'SSL://broker1:9092,SASL_SSL://broker1:9093'
       KAFKA_INTER_BROKER_LISTENER_NAME: SSL
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
 
@@ -302,13 +302,8 @@ services:
       # ── SASL ─────────────────────────────────────────────────────
       KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
       KAFKA_LISTENER_NAME_SASL_SSL_SASL_ENABLED_MECHANISMS: PLAIN
-      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_JAAS_CONFIG: >-
-        org.apache.kafka.common.security.plain.PlainLoginModule required
-        username="admin"
-        password="admin-secret"
-        user_admin="admin-secret"
-        user_kafka-admin="Admin@1234"
-        user_dev-alice="Dev@1234";
+      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_SERVER_CALLBACK_HANDLER_CLASS: io.confluent.security.auth.ldap.LdapAuthenticateCallbackHandler
+      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"admin\" password=\"admin-secret\";"
 
       # ── Per-listener mTLS ────────────────────────────────────────
       KAFKA_LISTENER_NAME_SSL_SSL_PRINCIPAL_MAPPING_RULES: 'RULE:^CN=([^,]*).*$/$1/,DEFAULT'
@@ -321,6 +316,8 @@ services:
       KAFKA_CONFLUENT_METADATA_SERVER_TOKEN_KEY_PATH: /tmp/conf/mds-keypair.pem
       KAFKA_CONFLUENT_METADATA_SERVER_PUBLIC_KEY_PATH: /tmp/conf/mds-public.pem
       KAFKA_CONFLUENT_METADATA_SERVER_TOKEN_SIGNATURE_ALGORITHM: RS256
+      KAFKA_CONFLUENT_METADATA_SERVER_OAUTHBEARER_SUB_CLAIM_NAME: sub
+      KAFKA_CONFLUENT_METADATA_SERVER_USER_STORE: LDAP
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka.broker1.keystore.jks
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEYSTORE_PASSWORD: password123
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEY_PASSWORD: password123
@@ -335,7 +332,7 @@ services:
       KAFKA_LDAP_USER_SEARCH_BASE: 'ou=users,dc=company,dc=com'
       KAFKA_LDAP_USER_NAME_ATTRIBUTE: 'cn'
       KAFKA_LDAP_USER_OBJECT_CLASS: 'inetOrgPerson'
-      KAFKA_LDAP_USER_MEMBEROF_ATTRIBUTE: 'memberOf'
+      KAFKA_LDAP_USER_SEARCH_FILTER: '(cn={0})'
       KAFKA_LDAP_GROUP_SEARCH_BASE: 'ou=groups,dc=company,dc=com'
       KAFKA_LDAP_GROUP_NAME_ATTRIBUTE: 'cn'
       KAFKA_LDAP_GROUP_OBJECT_CLASS: 'groupOfNames'
@@ -367,6 +364,7 @@ services:
       KAFKA_CONFLUENT_SUPPORT_METRICS_ENABLE: 'false'
       KAFKA_CONFLUENT_TELEMETRY_ENABLED: 'false'
       KAFKA_LOG4J_ROOT_LOGLEVEL: 'INFO'
+      KAFKA_LOG4J_LOGGERS: "io.confluent.security.auth.ldap=DEBUG,io.confluent.kafka.security.mds=DEBUG,io.confluent.security.metadata=DEBUG"
 
     volumes:
       - ./kafka/jaas/kafka_server_jaas.conf:/etc/kafka/jaas/kafka_server_jaas.conf:ro
@@ -394,7 +392,7 @@ services:
 
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'SSL:SSL,SASL_SSL:SASL_SSL,CONTROLLER:SSL'
       KAFKA_LISTENERS: 'SSL://broker2:9092,SASL_SSL://0.0.0.0:9093'
-      KAFKA_ADVERTISED_LISTENERS: 'SSL://broker2:9092,SASL_SSL://localhost:9193'
+      KAFKA_ADVERTISED_LISTENERS: 'SSL://broker2:9092,SASL_SSL://broker2:9093'
       KAFKA_INTER_BROKER_LISTENER_NAME: SSL
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
 
@@ -413,13 +411,8 @@ services:
 
       KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
       KAFKA_LISTENER_NAME_SASL_SSL_SASL_ENABLED_MECHANISMS: PLAIN
-      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_JAAS_CONFIG: >-
-        org.apache.kafka.common.security.plain.PlainLoginModule required
-        username="admin"
-        password="admin-secret"
-        user_admin="admin-secret"
-        user_kafka-admin="Admin@1234"
-        user_dev-alice="Dev@1234";
+      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_SERVER_CALLBACK_HANDLER_CLASS: io.confluent.security.auth.ldap.LdapAuthenticateCallbackHandler
+      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"admin\" password=\"admin-secret\";"
 
       KAFKA_LISTENER_NAME_SSL_SSL_PRINCIPAL_MAPPING_RULES: 'RULE:^CN=([^,]*).*$/$1/,DEFAULT'
       KAFKA_LISTENER_NAME_CONTROLLER_SSL_PRINCIPAL_MAPPING_RULES: 'RULE:^CN=([^,]*).*$/$1/,DEFAULT'
@@ -430,6 +423,8 @@ services:
       KAFKA_CONFLUENT_METADATA_SERVER_TOKEN_KEY_PATH: /tmp/conf/mds-keypair.pem
       KAFKA_CONFLUENT_METADATA_SERVER_PUBLIC_KEY_PATH: /tmp/conf/mds-public.pem
       KAFKA_CONFLUENT_METADATA_SERVER_TOKEN_SIGNATURE_ALGORITHM: RS256
+      KAFKA_CONFLUENT_METADATA_SERVER_OAUTHBEARER_SUB_CLAIM_NAME: sub
+      KAFKA_CONFLUENT_METADATA_SERVER_USER_STORE: LDAP
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka.broker2.keystore.jks
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEYSTORE_PASSWORD: password123
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEY_PASSWORD: password123
@@ -443,7 +438,7 @@ services:
       KAFKA_LDAP_USER_SEARCH_BASE: 'ou=users,dc=company,dc=com'
       KAFKA_LDAP_USER_NAME_ATTRIBUTE: 'cn'
       KAFKA_LDAP_USER_OBJECT_CLASS: 'inetOrgPerson'
-      KAFKA_LDAP_USER_MEMBEROF_ATTRIBUTE: 'memberOf'
+      KAFKA_LDAP_USER_SEARCH_FILTER: '(cn={0})'
       KAFKA_LDAP_GROUP_SEARCH_BASE: 'ou=groups,dc=company,dc=com'
       KAFKA_LDAP_GROUP_NAME_ATTRIBUTE: 'cn'
       KAFKA_LDAP_GROUP_OBJECT_CLASS: 'groupOfNames'
@@ -471,6 +466,7 @@ services:
       KAFKA_CONFLUENT_SUPPORT_METRICS_ENABLE: 'false'
       KAFKA_CONFLUENT_TELEMETRY_ENABLED: 'false'
       KAFKA_LOG4J_ROOT_LOGLEVEL: 'INFO'
+      KAFKA_LOG4J_LOGGERS: "io.confluent.security.auth.ldap=DEBUG,io.confluent.kafka.security.mds=DEBUG,io.confluent.security.metadata=DEBUG"
 
     volumes:
       - ./kafka/jaas/kafka_server_jaas.conf:/etc/kafka/jaas/kafka_server_jaas.conf:ro
@@ -498,7 +494,7 @@ services:
 
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'SSL:SSL,SASL_SSL:SASL_SSL,CONTROLLER:SSL'
       KAFKA_LISTENERS: 'SSL://broker3:9092,SASL_SSL://0.0.0.0:9093'
-      KAFKA_ADVERTISED_LISTENERS: 'SSL://broker3:9092,SASL_SSL://localhost:9293'
+      KAFKA_ADVERTISED_LISTENERS: 'SSL://broker3:9092,SASL_SSL://broker3:9093'
       KAFKA_INTER_BROKER_LISTENER_NAME: SSL
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
 
@@ -517,13 +513,8 @@ services:
 
       KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
       KAFKA_LISTENER_NAME_SASL_SSL_SASL_ENABLED_MECHANISMS: PLAIN
-      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_JAAS_CONFIG: >-
-        org.apache.kafka.common.security.plain.PlainLoginModule required
-        username="admin"
-        password="admin-secret"
-        user_admin="admin-secret"
-        user_kafka-admin="Admin@1234"
-        user_dev-alice="Dev@1234";
+      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_SERVER_CALLBACK_HANDLER_CLASS: io.confluent.security.auth.ldap.LdapAuthenticateCallbackHandler
+      KAFKA_LISTENER_NAME_SASL_SSL_PLAIN_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"admin\" password=\"admin-secret\";"
 
       KAFKA_LISTENER_NAME_SSL_SSL_PRINCIPAL_MAPPING_RULES: 'RULE:^CN=([^,]*).*$/$1/,DEFAULT'
       KAFKA_LISTENER_NAME_CONTROLLER_SSL_PRINCIPAL_MAPPING_RULES: 'RULE:^CN=([^,]*).*$/$1/,DEFAULT'
@@ -534,6 +525,8 @@ services:
       KAFKA_CONFLUENT_METADATA_SERVER_TOKEN_KEY_PATH: /tmp/conf/mds-keypair.pem
       KAFKA_CONFLUENT_METADATA_SERVER_PUBLIC_KEY_PATH: /tmp/conf/mds-public.pem
       KAFKA_CONFLUENT_METADATA_SERVER_TOKEN_SIGNATURE_ALGORITHM: RS256
+      KAFKA_CONFLUENT_METADATA_SERVER_OAUTHBEARER_SUB_CLAIM_NAME: sub
+      KAFKA_CONFLUENT_METADATA_SERVER_USER_STORE: LDAP
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka.broker3.keystore.jks
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEYSTORE_PASSWORD: password123
       KAFKA_CONFLUENT_METADATA_SERVER_SSL_KEY_PASSWORD: password123
@@ -547,7 +540,7 @@ services:
       KAFKA_LDAP_USER_SEARCH_BASE: 'ou=users,dc=company,dc=com'
       KAFKA_LDAP_USER_NAME_ATTRIBUTE: 'cn'
       KAFKA_LDAP_USER_OBJECT_CLASS: 'inetOrgPerson'
-      KAFKA_LDAP_USER_MEMBEROF_ATTRIBUTE: 'memberOf'
+      KAFKA_LDAP_USER_SEARCH_FILTER: '(cn={0})'
       KAFKA_LDAP_GROUP_SEARCH_BASE: 'ou=groups,dc=company,dc=com'
       KAFKA_LDAP_GROUP_NAME_ATTRIBUTE: 'cn'
       KAFKA_LDAP_GROUP_OBJECT_CLASS: 'groupOfNames'
@@ -575,6 +568,7 @@ services:
       KAFKA_CONFLUENT_SUPPORT_METRICS_ENABLE: 'false'
       KAFKA_CONFLUENT_TELEMETRY_ENABLED: 'false'
       KAFKA_LOG4J_ROOT_LOGLEVEL: 'INFO'
+      KAFKA_LOG4J_LOGGERS: "io.confluent.security.auth.ldap=DEBUG,io.confluent.kafka.security.mds=DEBUG,io.confluent.security.metadata=DEBUG"
 
     volumes:
       - ./kafka/jaas/kafka_server_jaas.conf:/etc/kafka/jaas/kafka_server_jaas.conf:ro
@@ -638,15 +632,36 @@ services:
     ports:
       - "9021:9021"
     environment:
+      # ── Connect to the CLIENT listener (9093) ──
       CONTROL_CENTER_BOOTSTRAP_SERVERS: 'broker1:9093,broker2:9093,broker3:9093'
+
+      # Variables for C3 Internal Kafka Client and Health Checks
+      CONTROL_CENTER_KAFKA_BOOTSTRAP_SERVERS: 'broker1:9093,broker2:9093,broker3:9093'
+      KAFKA_CLIENT_SECURITY_PROTOCOL: SASL_SSL
+      KAFKA_CLIENT_SASL_MECHANISM: PLAIN
+      KAFKA_CLIENT_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"kafka-admin\" password=\"Admin@1234\";"
+      KAFKA_CLIENT_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka.control-center.keystore.jks
+      KAFKA_CLIENT_SSL_KEYSTORE_PASSWORD: password123
+      KAFKA_CLIENT_SSL_KEY_PASSWORD: password123
+      KAFKA_CLIENT_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
+      KAFKA_CLIENT_SSL_TRUSTSTORE_PASSWORD: password123
+
+      # Explicitly set security for the internal health check
+      CONTROL_CENTER_KAFKA_SECURITY_PROTOCOL: SASL_SSL
+      CONTROL_CENTER_KAFKA_SASL_MECHANISM: PLAIN
+      CONTROL_CENTER_KAFKA_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"kafka-admin\" password=\"Admin@1234\";"
+      CONTROL_CENTER_KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
+      CONTROL_CENTER_KAFKA_SSL_TRUSTSTORE_PASSWORD: password123
+
       CONTROL_CENTER_STREAMS_SECURITY_PROTOCOL: SASL_SSL
       CONTROL_CENTER_STREAMS_SASL_MECHANISM: PLAIN
-      CONTROL_CENTER_STREAMS_SASL_JAAS_CONFIG: >-
-        org.apache.kafka.common.security.plain.PlainLoginModule required
-        username="kafka-admin"
-        password="Admin@1234";
+      CONTROL_CENTER_STREAMS_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"kafka-admin\" password=\"Admin@1234\";"
+      CONTROL_CENTER_STREAMS_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka.control-center.keystore.jks
+      CONTROL_CENTER_STREAMS_SSL_KEYSTORE_PASSWORD: password123
+      CONTROL_CENTER_STREAMS_SSL_KEY_PASSWORD: password123
       CONTROL_CENTER_STREAMS_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
       CONTROL_CENTER_STREAMS_SSL_TRUSTSTORE_PASSWORD: password123
+
       CONTROL_CENTER_SCHEMA_REGISTRY_URL: 'https://schema-registry:8081'
       CONTROL_CENTER_SCHEMA_REGISTRY_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
       CONTROL_CENTER_SCHEMA_REGISTRY_SSL_TRUSTSTORE_PASSWORD: password123
@@ -654,6 +669,7 @@ services:
       CONTROL_CENTER_CONFLUENT_METADATA_BASIC_AUTH_USER_INFO: 'kafka-admin:Admin@1234'
       CONTROL_CENTER_CONFLUENT_METADATA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
       CONTROL_CENTER_CONFLUENT_METADATA_SSL_TRUSTSTORE_PASSWORD: password123
+
       CONTROL_CENTER_REPLICATION_FACTOR: 3
       CONTROL_CENTER_INTERNAL_TOPICS_PARTITIONS: 1
       CONTROL_CENTER_MONITORING_INTERCEPTOR_TOPIC_REPLICATION: 3
@@ -662,6 +678,24 @@ services:
       CONTROL_CENTER_LOG4J_ROOT_LOGLEVEL: 'INFO'
     volumes:
       - ./certs/ssl:/etc/kafka/secrets:ro
+    networks:
+      - kraft-net
+
+  # ───────────────────────────────────────────────────────────────────
+  #  CONFLUENT UTILITY (Management Container)
+  # ───────────────────────────────────────────────────────────────────
+  confluent-utility:
+    image: confluentinc/confluent-cli:4.64.0-arm64
+    container_name: confluent-utility
+    hostname: confluent-utility
+    user: root
+    depends_on:
+      - broker1
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache jq curl bash && sleep infinity"]
+    volumes:
+      - ./scripts:/scripts
+      - ./certs/ssl:/etc/kafka/secrets:ro
+      - ./certs:/tmp/conf:ro
     networks:
       - kraft-net
 

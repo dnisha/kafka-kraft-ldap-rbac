@@ -26,6 +26,24 @@ sn: Alice
 mail: dev-alice@company.com
 userPassword: Dev@1234
 
+dn: cn=dev-bob,ou=users,dc=company,dc=com
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: dev-bob
+sn: Bob
+mail: dev-bob@company.com
+userPassword: DevBob@1234
+
+dn: cn=deepak,ou=users,dc=company,dc=com
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: deepak
+sn: Nishad
+mail: deepak@company.com
+userPassword: Deepak@123
+
 # ── Groups ────────────────────────────────────────────────────────
 dn: cn=kafka-admins,ou=groups,dc=company,dc=com
 objectClass: groupOfNames
@@ -36,3 +54,5 @@ dn: cn=kafka-developers,ou=groups,dc=company,dc=com
 objectClass: groupOfNames
 cn: kafka-developers
 member: cn=dev-alice,ou=users,dc=company,dc=com
+member: cn=dev-bob,ou=users,dc=company,dc=com
+member: cn=deepak,ou=users,dc=company,dc=com
